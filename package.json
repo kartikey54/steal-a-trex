@@ -1,0 +1,46 @@
+{
+  "scripts": {
+    "build": "node ./scripts/genesys/build.ts",
+    "turbo:build": "turbo run build",
+    "generate-property-metadata": "pnpm exec tsx node_modules/@gnsx/genesys.js/scripts/generate-property-metadata.ts src/game-data.ts",
+    "preinstall": "node -e \"try{const p=require('fs').readFileSync('package.json','utf8');if(p.includes('@gnsx/genesys.harness'))require('child_process').execSync('pnpm remove @gnsx/genesys.harness',{stdio:'pipe'})}catch(e){}\"",
+    "postinstall": "node ./scripts/genesys/post-install.ts",
+    "lint": "eslint . --fix --ext .ts,.tsx",
+    "test": "node ./scripts/genesys/run-tests.ts",
+    "dev": "node ./scripts/genesys/dev/generate-manifest.ts && node ./scripts/genesys/dev/start-vite.ts",
+    "check-pack-isolation": "node ./scripts/genesys/check-pack-isolation.ts",
+    "export-pack": "node ./scripts/genesys/export-pack.ts",
+    "install-developer-skills": "node ./scripts/genesys/install-developer-skills.ts"
+  },
+  "packageManager": "pnpm@12.6.0",
+  "engines": {
+    "node": "^24.22.1 || >=26.12.1"
+  },
+  "type": "module",
+  "dependencies": {
+    "three": "npm:@gnsx/three@0.187.17",
+    "@gnsx/genesys.js": "21.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "25.9.12",
+    "@types/three": "npm:@gnsx/three-types@0.187.3",
+    "@typescript-eslint/parser": "8.71.2",
+    "@typescript-eslint/utils": "8.71.2",
+    "@typescript-eslint/eslint-plugin": "8.71.2",
+    "adm-zip": "0.6.1",
+    "ajv": "8.20.0",
+    "esbuild": "0.28.2",
+    "eslint": "9.39.5",
+    "eslint-plugin-import": "2.32.0",
+    "eslint-plugin-unused-imports": "4.4.1",
+    "qunit": "2.26.0",
+    "@types/qunit": "2.19.14",
+    "tsx": "4.23.15",
+    "turbo": "2.11.14",
+    "typescript": "6.0.3",
+    "vite": "8.4.2",
+    "vite-plugin-mkcert": "2.1.0"
+  },
+  "name": "dino-heist",
+  "version": "0.0.1"
+}
