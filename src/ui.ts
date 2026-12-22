@@ -40,10 +40,10 @@ const CSS = `
 .sar-prompt{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);background:#f5ecd7;color:#1b1b2a;padding:8px 16px;border-radius:10px;font-weight:800;font-size:16px;box-shadow:0 4px 0 #8a6a2a;display:none}
 .sar-prompt.on{display:block}
 .sar-prompt b{background:#1b1b2a;color:#f5ecd7;border-radius:5px;padding:1px 7px;margin-right:6px}
-.sar-toast{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);font-family:Georgia,serif;font-weight:900;font-size:clamp(32px,6vw,64px);color:#ffc94a;text-shadow:0 4px 0 #8a6a2a,0 10px 30px rgba(0,0,0,.7);opacity:0;transition:opacity .2s,transform .2s;white-space:nowrap}
+.sar-toast{position:absolute;left:50%;top:24%;transform:translate(-50%,-50%);font-family:Georgia,serif;font-weight:900;font-size:clamp(26px,4.4vw,48px);color:#ffc94a;text-shadow:0 4px 0 #8a6a2a,0 10px 30px rgba(0,0,0,.7);opacity:0;transition:opacity .2s,transform .2s;white-space:nowrap}
 .sar-toast.on{opacity:1;transform:translate(-50%,-60%)}
 .sar-toast.red{color:#ff4b4b;text-shadow:0 4px 0 #5a0d0d,0 10px 30px rgba(0,0,0,.7)}
-.sar-toast small{display:block;font-family:"Avenir Next",system-ui,sans-serif;font-size:18px;color:#f5ecd7;text-shadow:0 2px 6px #000;font-weight:700;text-align:center;margin-top:6px}
+.sar-toast small{display:block;font-family:"Avenir Next",system-ui,sans-serif;font-size:16px;color:#f5ecd7;text-shadow:0 2px 6px #000;font-weight:700;text-align:center;margin-top:6px}
 .sar-alarm{position:absolute;inset:0;box-shadow:inset 0 0 160px 40px rgba(255,40,40,.55);opacity:0;transition:opacity .15s}
 .sar-alarm.on{animation:sar-flash .7s infinite}
 @keyframes sar-flash{0%,100%{opacity:.25}50%{opacity:1}}
@@ -61,7 +61,49 @@ const CSS = `
 .sar-card .sar-btn{margin:0 6px}
 .sar-map{position:absolute;right:18px;top:84px;border-radius:14px;background:rgba(14,20,48,.72);box-shadow:inset 0 0 0 1px rgba(255,201,74,.35);padding:6px}
 .sar-mute{position:absolute;right:18px;bottom:16px;pointer-events:auto;cursor:pointer;background:rgba(14,20,48,.72);color:#f5ecd7;border:0;border-radius:12px;padding:8px 12px;font-weight:700}
+.sar-hint{position:absolute;left:50%;bottom:calc(22% + 52px);transform:translate(-50%,8px);max-width:min(560px,80vw);background:rgba(14,20,48,.86);border-left:4px solid #ffc94a;border-radius:10px;padding:8px 14px;font-size:14px;line-height:1.35;color:#f5ecd7;opacity:0;transition:opacity .2s,transform .2s;text-align:left}
+.sar-hint.on{opacity:1;transform:translate(-50%,0)}
+.sar-hint b{display:block;color:#ffc94a;font-size:15px;margin-bottom:2px}
+.sar-pop{position:absolute;font-family:Georgia,serif;font-weight:900;font-size:30px;color:#ffc94a;text-shadow:0 3px 0 #8a6a2a,0 6px 18px rgba(0,0,0,.7);pointer-events:none;transform:translate(-50%,-50%);animation:sar-rise 1.3s ease-out forwards;white-space:nowrap}
+@keyframes sar-rise{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}15%{opacity:1;transform:translate(-50%,-60%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-260%) scale(1)}}
+.sar-chip.bump{animation:sar-bump .35s ease-out}
+@keyframes sar-bump{40%{transform:scale(1.18);box-shadow:inset 0 0 0 2px #ffc94a,0 0 24px rgba(255,201,74,.6)}}
+.sar-bone.pop{animation:sar-bump .45s ease-out}
+.sar-touch{position:absolute;inset:0;pointer-events:none;display:none}
+.sar-touch.on{display:block}
+.sar-tbtn{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;letter-spacing:.04em;color:#1b1b2a;background:rgba(245,236,215,.9);box-shadow:0 4px 0 #8a6a2a,0 8px 20px rgba(0,0,0,.45);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.sar-tbtn.held,.sar-tbtn:active{transform:translateY(3px);box-shadow:0 1px 0 #8a6a2a}
+.sar-tbtn.hot{background:#ffc94a;animation:sar-bump 1s infinite}
+.sar-tbtn small{font-size:10px;font-weight:800;opacity:.75}
+.sar-tbtn.grab{width:88px;height:88px;font-size:17px;right:calc(28px + env(safe-area-inset-right));bottom:calc(36px + env(safe-area-inset-bottom))}
+.sar-tbtn.pose{width:62px;height:62px;font-size:13px;right:calc(126px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom))}
+.sar-tbtn.chick{width:62px;height:62px;font-size:10px;right:calc(40px + env(safe-area-inset-right));bottom:calc(136px + env(safe-area-inset-bottom))}
+.sar-tbtn.run{width:62px;height:62px;font-size:13px;right:calc(120px + env(safe-area-inset-right));bottom:calc(104px + env(safe-area-inset-bottom));background:rgba(255,138,95,.9)}
+.sar-tbtn.pause{width:48px;height:48px;font-size:18px;border-radius:12px;left:calc(16px + env(safe-area-inset-left));top:calc(16px + env(safe-area-inset-top));background:rgba(14,20,48,.8);color:#f5ecd7;box-shadow:inset 0 0 0 1px rgba(255,201,74,.4)}
+.sar-root.touch .sar-keys{display:none}
+.sar-root.touch .sar-bones{left:50%;transform:translateX(-50%);bottom:auto;top:8px;padding:4px 8px}
+.sar-root.touch .sar-bone{width:34px;height:34px;font-size:8px}
+.sar-root.touch .sar-goal{top:auto;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom));font-size:12px;max-width:44vw;padding:6px 12px}
+.sar-root.touch .sar-stats{gap:6px;right:10px;top:8px}
+.sar-root.touch .sar-chip{min-width:58px;padding:5px 8px;font-size:14px}
+.sar-root.touch .sar-map{transform:scale(.62);transform-origin:top right;top:62px;right:10px}
+.sar-root.touch .sar-mute{display:none}
+.sar-root.touch .sar-prompt{bottom:auto;top:62%;font-size:14px}
+.sar-root.touch .sar-hint{left:calc(12px + env(safe-area-inset-left));top:72px;bottom:auto;transform:none;font-size:12px;max-width:34vw}
+.sar-root.touch .sar-hint.on{transform:none}
+.sar-root.touch .sar-toast{top:38%}
+.sar-root.touch .sar-bones,.sar-root.touch .sar-stats{transform-origin:top}
+@media (max-height:500px){.sar-logo{font-size:52px}.sar-sub{margin:8px 0 12px;font-size:14px}.sar-card{padding:16px 22px}.sar-grade{font-size:56px}.sar-card h2{font-size:28px}.sar-rows{margin:6px 0 10px;font-size:13px}}
 `;
+
+/** Touch UI wanted? Coarse primary pointer (phones, tablets); `?touch=1` forces it for desktop testing. */
+export function isTouch(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (/[?&]touch=1/.test(window.location.search)) return true;
+  return window.matchMedia ? window.matchMedia('(pointer: coarse)').matches : 'ontouchstart' in window;
+}
+
+export type TouchAction = 'grab' | 'pose' | 'chicken' | 'sprintOn' | 'sprintOff' | 'pause';
 
 const SHORT: Record<BoneId, string> = {
   arms: 'TINY<br>ARMS', spine: 'SPINE', leftLeg: 'LEFT<br>LEG', ribs: 'RIBS', tail: 'TAIL', rightLeg: 'RIGHT<br>LEG', skull: 'SKULL',
@@ -110,12 +152,22 @@ export class HeistUI {
   private muteBtn: HTMLButtonElement;
   private map: HTMLCanvasElement;
   private mapBase: HTMLCanvasElement;
+  private hintEl: HTMLDivElement;
+  private hintTimer: number | null = null;
+  private touchLayer: HTMLDivElement;
+  private touchBtns = new Map<string, HTMLButtonElement>();
+  public onTouch: ((a: TouchAction) => void) | null = null;
+  public readonly touch: boolean;
+  private shownHaul = 0;
+  private targetHaul = 0;
 
   constructor(container: HTMLElement) {
     const style = document.createElement('style');
     style.textContent = CSS;
     this.root = el('div', 'sar-root');
     this.root.appendChild(style);
+    this.touch = isTouch();
+    this.root.classList.toggle('touch', this.touch);
     container.appendChild(this.root);
 
     // ------------------------------------------------ Title
@@ -128,7 +180,7 @@ export class HeistUI {
     el('div', 'sar-sub', this.title).textContent =
       'The T-Rex is in pieces across the museum. Sneak in, grab every bone, rebuild it on your trailer, then take the skull and run before dawn.';
     const start = el('button', 'sar-btn', this.title);
-    start.textContent = 'START THE HEIST';
+    start.textContent = this.touch ? 'TAP TO START THE HEIST' : 'START THE HEIST';
     start.addEventListener('click', () => this.onStart?.());
     const keys = el('div', 'sar-keys', this.title);
     for (const [k, v] of [['WASD', 'sneak'], ['Shift', 'sprint (noisy)'], ['E', 'grab a bone'], ['F', 'pose on a plinth'], ['Q', 'throw rubber chicken'], ['Esc', 'pause']]) {
@@ -158,6 +210,9 @@ export class HeistUI {
     this.eye = el('div', 'sar-eye', this.hud);
     this.eyeFill = el('i', '', this.eye);
     this.toastEl = el('div', 'sar-toast', this.root);
+    this.hintEl = el('div', 'sar-hint', this.hud);
+    this.touchLayer = el('div', 'sar-touch', this.hud);
+    this.buildTouch();
     this.map = el('canvas', 'sar-map', this.hud);
     this.mapBase = document.createElement('canvas');
     this.drawMapBase();
@@ -184,6 +239,91 @@ export class HeistUI {
     this.muteBtn = el('button', 'sar-mute', this.root);
     this.muteBtn.textContent = 'Sound: on';
     this.muteBtn.addEventListener('click', () => this.onMute?.());
+  }
+
+  // ---------------------------------------------------------------- Touch
+  private buildTouch(): void {
+    const mk = (cls: string, label: string, sub: string, down: TouchAction, up?: TouchAction): void => {
+      const b = el('button', `sar-tbtn ${cls}`, this.touchLayer);
+      b.appendChild(document.createTextNode(label));
+      if (sub) el('small', '', b).textContent = sub;
+      let held = false;
+      const release = (): void => {
+        if (!held) return;
+        held = false;
+        b.classList.remove('held');
+        if (up) this.onTouch?.(up);
+      };
+      b.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        try { b.setPointerCapture(e.pointerId); } catch { /* old browsers */ }
+        if (held) return;
+        held = true;
+        b.classList.add('held');
+        this.onTouch?.(down);
+      });
+      b.addEventListener('pointerup', release);
+      b.addEventListener('pointercancel', release);
+      b.addEventListener('lostpointercapture', release);
+      b.addEventListener('contextmenu', (e) => e.preventDefault());
+      this.touchBtns.set(cls, b);
+    };
+    mk('grab', 'GRAB', '', 'grab');
+    mk('pose', 'POSE', '', 'pose');
+    mk('chick', 'CHICKEN', 'squeak', 'chicken');
+    mk('run', 'RUN', 'hold', 'sprintOn', 'sprintOff');
+    mk('pause', '\u275a\u275a', '', 'pause');
+  }
+
+  /** Light up the touch button that does something useful right now. */
+  public setTouchHot(which: 'grab' | 'pose' | null): void {
+    this.touchBtns.get('grab')?.classList.toggle('hot', which === 'grab');
+    this.touchBtns.get('pose')?.classList.toggle('hot', which === 'pose');
+  }
+
+  // ---------------------------------------------------------------- Juice
+  /** A floating "+$12,000" (or any short text) that rises from a screen point. */
+  public pop(text: string, xPct = 50, yPct = 45, color = '#ffc94a'): void {
+    const p = el('div', 'sar-pop', this.root);
+    p.textContent = text;
+    p.style.left = `${xPct}%`;
+    p.style.top = `${yPct}%`;
+    p.style.color = color;
+    window.setTimeout(() => p.remove(), 1400);
+  }
+
+  public bumpBone(id: BoneId): void {
+    const e = this.boneEls.get(id);
+    if (!e) return;
+    e.classList.remove('pop');
+    void e.offsetWidth;
+    e.classList.add('pop');
+  }
+
+  /** Call every frame: the haul counter rolls up toward its target. */
+  public tickHaul(dt: number): void {
+    if (this.shownHaul === this.targetHaul) return;
+    const step = Math.max(400, Math.abs(this.targetHaul - this.shownHaul) * Math.min(1, dt * 6));
+    this.shownHaul = this.targetHaul > this.shownHaul
+      ? Math.min(this.targetHaul, this.shownHaul + step)
+      : Math.max(this.targetHaul, this.shownHaul - step);
+    this.renderHaul();
+  }
+
+  private renderHaul(): void {
+    this.haul.innerHTML = '<small>HAUL</small>';
+    this.haul.appendChild(document.createTextNode(formatMoney(Math.round(this.shownHaul / 100) * 100)));
+  }
+
+  /** Teaching hints get their own quiet slot so they never cover an alert. */
+  public hint(title: string, sub: string, seconds = 3): void {
+    this.hintEl.innerHTML = '';
+    el('b', '', this.hintEl).textContent = title;
+    this.hintEl.appendChild(document.createTextNode(sub));
+    this.hintEl.classList.add('on');
+    if (this.hintTimer !== null) window.clearTimeout(this.hintTimer);
+    this.hintTimer = window.setTimeout(() => this.hintEl.classList.remove('on'), seconds * 1000);
   }
 
   // ---------------------------------------------------------------- Minimap
@@ -260,6 +400,8 @@ export class HeistUI {
   public show(screen: 'title' | 'play' | 'pause' | 'result'): void {
     this.title.classList.toggle('on', screen === 'title');
     this.hud.classList.toggle('on', screen === 'play' || screen === 'pause');
+    this.touchLayer.classList.toggle('on', this.touch && screen === 'play');
+    if (screen !== 'play') this.hintEl.classList.remove('on');
     this.pause.classList.toggle('on', screen === 'pause');
     this.result.classList.toggle('on', screen === 'result');
   }
@@ -279,9 +421,13 @@ export class HeistUI {
     this.clock.innerHTML = '<small>CLOCK</small>';
     this.clock.appendChild(document.createTextNode(clock));
     this.clock.classList.toggle('warn', lateNight);
-    this.haul.innerHTML = '<small>HAUL</small>';
-    this.haul.appendChild(document.createTextNode(formatMoney(haul)));
-    this.chickens.innerHTML = '<small>CHICKENS [Q]</small>';
+    if (haul !== this.targetHaul) {
+      if (haul < this.targetHaul) this.shownHaul = haul;
+      else { this.haul.classList.remove('bump'); void this.haul.offsetWidth; this.haul.classList.add('bump'); }
+      this.targetHaul = haul;
+    }
+    this.renderHaul();
+    this.chickens.innerHTML = this.touch ? '<small>CHICKENS</small>' : '<small>CHICKENS [Q]</small>';
     this.chickens.appendChild(document.createTextNode(String(chickens)));
     this.strikes.innerHTML = '<small>LIVES</small>';
     this.strikes.appendChild(document.createTextNode('\u2665'.repeat(Math.max(0, strikesLeft)) || '-'));
@@ -298,7 +444,7 @@ export class HeistUI {
     }
     this.prompt.innerHTML = '';
     const b = document.createElement('b');
-    b.textContent = key;
+    b.textContent = this.touch ? ({ E: 'GRAB', F: 'POSE' } as Record<string, string>)[key] ?? key : key;
     this.prompt.appendChild(b);
     this.prompt.appendChild(document.createTextNode(text));
     this.prompt.classList.add('on');

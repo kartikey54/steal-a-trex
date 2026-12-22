@@ -205,10 +205,14 @@ export class HeistAudio {
     [0, 4, 7, 12].forEach((s, i) => this.tone(523 * Math.pow(2, s / 12), 0.18, 0.25, 'triangle', undefined, i * 0.05));
   }
 
-  /** Bone banked in the van: thunk plus a bright chord. */
-  public bank(): void {
+  /** Bone banked in the van: thunk, a cash-register ding and a chord that climbs with every bone. */
+  public bank(count = 1): void {
+    const root = 392 * Math.pow(2, Math.min(7, count - 1) * 2 / 12);
     this.tone(110, 0.25, 0.6, 'sine', 55);
-    [0, 4, 7, 11, 14].forEach((s, i) => this.tone(392 * Math.pow(2, s / 12), 0.5, 0.16, 'triangle', undefined, 0.08 + i * 0.04));
+    if (this.ctx && this.sfxBus && !this.muted) this.noise(this.ctx.currentTime, 0.08, 0.25, 2500, this.sfxBus);
+    [0, 4, 7, 11, 14].forEach((s, i) => this.tone(root * Math.pow(2, s / 12), 0.5, 0.16, 'triangle', undefined, 0.08 + i * 0.04));
+    this.tone(root * 4, 0.6, 0.12, 'sine', undefined, 0.3);
+    this.tone(root * 5.04, 0.5, 0.09, 'sine', undefined, 0.33);
   }
 
   /** A guard starts to notice: a soft rising "hm?". */

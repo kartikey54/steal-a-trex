@@ -17,7 +17,7 @@ import { FloorGrid, formatMoney, museumClock, scoreRun } from './logic.js';
 import { MuseumHandles, buildMuseum, shutterCollider } from './museum.js';
 import { ThiefPawn } from './player.js';
 import { loadSave, writeSave } from './save.js';
-import { HeistUI } from './ui.js';
+import { HeistUI, TouchAction } from './ui.js';
 
 export enum RunState { Title, Playing, Paused, Result }
 
@@ -42,6 +42,13 @@ interface ChickenRuntime {
 }
 
 const GUARD_TINTS = [0xe0ac69, 0xc68642, 0x8d5524, 0xf1c27d];
+
+interface Spark { mesh: THREE.Mesh; vel: THREE.Vector3; life: number }
+
+/** Guards get a little quicker with every bone that leaves the building. */
+const ESCALATION_PER_BONE = 0.025;
+/** Seconds of the trophy shot after each bone is banked (the world holds still). */
+const TROPHY_TIME = 1.15;
 
 @ENGINE.GameClass()
 export class HeistGameMode extends ENGINE.GameMode {
@@ -76,6 +83,12 @@ export class HeistGameMode extends ENGINE.GameMode {
   private time = 0;
   private lastRoom = '';
   private keyHandler = (e: KeyboardEvent): boolean => this.onKey(e);
+  private arrow: THREE.Group | null = null;
+  private arrowMat: THREE.MeshBasicMaterial | null = null;
+  private arrowDir = new THREE.Vector3(0, 0, -1);
+  private arrowT = 0;
+  private sparks: Spark[] = [];
+  private trophyT = 0;
 
   public override initialize(options?: ENGINE.GameModeOptions): void {
     super.initialize({
@@ -120,8 +133,10 @@ export class HeistGameMode extends ENGINE.GameMode {
       this.ui?.setMuteLabel(AUDIO.muted);
       writeSave({ bestHaul: this.best, bestGrade: this.bestGrade, muted: AUDIO.muted });
     };
+    this.ui.onTouch = (a) => this.onTouch(a);
     this.ui.setMuteLabel(AUDIO.muted);
     this.refreshBest();
+    this.buildArrow();
     this.resetWorld();
     this.transitionToState(RunState.Title);
     this.installTestHook();
@@ -194,7 +209,7 @@ export class HeistGameMode extends ENGINE.GameMode {
     AUDIO.startMusic();
     AUDIO.setTension(0);
     this.transitionToState(RunState.Playing);
-    this.ui?.toast('Midnight.', 'The T-Rex is in pieces. Bring them all to the trailer.', false, 2.6);
+    this.ui?.toast('Midnight.', 'The T-Rex is in pieces. Follow the gold arrow.', false, 2.4);
   }
 
   private resetWorld(): void {
@@ -243,6 +258,9 @@ export class HeistGameMode extends ENGINE.GameMode {
     this.ui?.setPrompt(null);
     this.hintsShown.clear();
     this.hintT = 0;
+    this.trophyT = 0;
+    for (const sp of this.sparks) sp.mesh.removeFromParent();
+    this.sparks = [];
     this.upgrades.clear();
     if (this.thief) {
       this.thief.visible = true;
@@ -390,6 +408,139 @@ export class HeistGameMode extends ENGINE.GameMode {
     return false;
   }
 
+  private onTouch(a: TouchAction): void {
+    AUDIO.unlock();
+    if (a === 'pause') {
+      if (this.state === RunState.Playing) this.transitionToState(RunState.Paused);
+      return;
+    }
+    if (this.state !== RunState.Playing || !this.thief || this.endInfo) return;
+    switch (a) {
+      case 'grab': this.tryGrab(); break;
+      case 'pose': this.togglePose(); break;
+      case 'chicken': this.throwChicken(); break;
+      case 'sprintOn': this.thief.sprinting = true; break;
+      case 'sprintOff': this.thief.sprinting = false; break;
+    }
+  }
+
+  /** Key name on desktop, button name on a phone. */
+  private k(key: string, touch: string): string {
+    return this.ui?.touch ? touch : key;
+  }
+
+  // ======================================================================
+  // Guide arrow: always points along the walking path to the next job
+  // ======================================================================
+
+  private buildArrow(): void {
+    const world = this.getWorld();
+    if (!world) return;
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0.75);
+    shape.lineTo(0.55, -0.15);
+    shape.lineTo(0.2, -0.05);
+    shape.lineTo(0.2, -0.55);
+    shape.lineTo(-0.2, -0.55);
+    shape.lineTo(-0.2, -0.05);
+    shape.lineTo(-0.55, -0.15);
+    shape.closePath();
+    const geo = new THREE.ShapeGeometry(shape);
+    geo.rotateX(-Math.PI / 2); // lie flat, tip toward -z
+    const mat = new THREE.MeshBasicMaterial({ color: PALETTE.gold, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.z = -1.7;
+    mesh.renderOrder = 30;
+    const g = new THREE.Group();
+    g.name = 'GuideArrow';
+    g.add(mesh);
+    g.visible = false;
+    const holder = ENGINE.SceneNode.create({ name: 'GuideArrowRoot' });
+    world.add(holder);
+    holder.add(g);
+    this.arrow = g;
+    this.arrowMat = mat;
+  }
+
+  /** Where the player should go next: nearest available bone, or the trailer while carrying. */
+  private arrowGoal(p: Vec2): { at: Vec2; color: number } | null {
+    if (this.thief?.carried) {
+      const id = this.thief.carried;
+      return { at: { x: 0, z: 18.5 }, color: id === 'skull' ? PALETTE.alarm : 0x7dffb0 };
+    }
+    if (this.thief?.posing) return null;
+    let best: Vec2 | null = null;
+    let bestD = Infinity;
+    const locked = this.skullLocked();
+    for (const b of this.bones.values()) {
+      if (b.state !== 'pedestal' || (b.spec.id === 'skull' && locked)) continue;
+      const d = Math.hypot(b.spec.pos.x - p.x, b.spec.pos.z - p.z);
+      if (d < bestD) { bestD = d; best = b.spec.pos; }
+    }
+    if (!best || bestD < 2.2) return null;
+    return { at: best, color: locked ? PALETTE.gold : PALETTE.alarm };
+  }
+
+  private tickArrow(dt: number, p: Vec2): void {
+    if (!this.arrow || !this.arrowMat) return;
+    const goal = this.state === RunState.Playing && !this.endInfo ? this.arrowGoal(p) : null;
+    this.arrow.visible = !!goal;
+    if (!goal) return;
+    this.arrowT -= dt;
+    if (this.arrowT <= 0) {
+      this.arrowT = 0.25;
+      const path = this.grid.findPath(p, goal.at);
+      let next = goal.at;
+      for (const w of path) {
+        if (Math.hypot(w.x - p.x, w.z - p.z) > 1.2) { next = w; break; }
+      }
+      const d = new THREE.Vector3(next.x - p.x, 0, next.z - p.z);
+      if (d.lengthSq() > 1e-4) this.arrowDir.copy(d.normalize());
+    }
+    this.arrowMat.color.setHex(goal.color);
+    this.arrowMat.opacity = 0.55 + (Math.sin(this.time * 6) + 1) * 0.2;
+    this.arrow.position.set(p.x, 0.12, p.z);
+    const want = Math.atan2(-this.arrowDir.x, -this.arrowDir.z);
+    let dy = want - this.arrow.rotation.y;
+    while (dy > Math.PI) dy -= Math.PI * 2;
+    while (dy < -Math.PI) dy += Math.PI * 2;
+    this.arrow.rotation.y += dy * Math.min(1, dt * 10);
+  }
+
+  // ======================================================================
+  // Sparks: a small burst of glowing cubes for grabs and banks
+  // ======================================================================
+
+  private burst(at: THREE.Vector3, color: number, n: number, power = 5): void {
+    if (!this.museum) return;
+    const geo = new THREE.BoxGeometry(0.16, 0.16, 0.16);
+    const mat = glowMat(color, 0.95);
+    for (let i = 0; i < n; i++) {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.copy(at);
+      m.renderOrder = 20;
+      this.museum.root.add(m);
+      const a = Math.random() * Math.PI * 2;
+      const r = power * (0.4 + Math.random() * 0.6);
+      this.sparks.push({ mesh: m, vel: new THREE.Vector3(Math.cos(a) * r, power * (0.8 + Math.random()), Math.sin(a) * r), life: 0.7 + Math.random() * 0.4 });
+    }
+  }
+
+  private tickSparks(dt: number): void {
+    if (!this.sparks.length) return;
+    for (const sp of this.sparks) {
+      sp.life -= dt;
+      sp.vel.y -= 14 * dt;
+      sp.mesh.position.addScaledVector(sp.vel, dt);
+      if (sp.mesh.position.y < 0.1) { sp.mesh.position.y = 0.1; sp.vel.y *= -0.4; sp.vel.x *= 0.6; sp.vel.z *= 0.6; }
+      sp.mesh.scale.setScalar(Math.max(0.01, Math.min(1, sp.life * 2)));
+      sp.mesh.rotation.x += dt * 8;
+    }
+    const dead = this.sparks.filter((sp) => sp.life <= 0);
+    for (const sp of dead) sp.mesh.removeFromParent();
+    if (dead.length) this.sparks = this.sparks.filter((sp) => sp.life > 0);
+  }
+
   private thiefPos(): Vec2 {
     const p = this.thief?.getWorldPosition(new THREE.Vector3()) ?? new THREE.Vector3(PLAYER_START.x, 0, PLAYER_START.z);
     return { x: p.x, z: p.z };
@@ -438,7 +589,9 @@ export class HeistGameMode extends ENGINE.GameMode {
     this.thief.setCarry(b.spec.id);
     this.thief.applySpeed(this.carryFactor());
     AUDIO.grab();
-    this.thief.addShake(0.2);
+    this.thief.addShake(0.25);
+    this.burst(new THREE.Vector3(b.spec.pos.x, 1.2, b.spec.pos.z), b.spec.id === 'skull' ? PALETTE.alarm : PALETTE.gold, 14, 4);
+    this.ui?.bumpBone(b.spec.id);
     if (b.spec.id === 'skull') {
       this.chickensLeft += 1;
       this.startLockdown();
@@ -614,22 +767,31 @@ export class HeistGameMode extends ENGINE.GameMode {
     this.thief.setCarry(null);
     this.thief.applySpeed(1);
     this.chickensLeft += RUN.chickensPerBone;
-    AUDIO.bank();
-    this.thief.addShake(0.3);
     const n = this.bankedCount();
+    AUDIO.bank(n);
+    this.thief.addShake(0.45);
+    const vp = this.museum.van.position;
+    this.burst(new THREE.Vector3(vp.x, 2.6, vp.z - 4.6), PALETTE.gold, 26, 6);
+    this.ui?.bumpBone(id);
+    this.ui?.pop(`+${formatMoney(b.spec.value)}`, 50, 40);
+    if (id !== 'skull') {
+      // Trophy shot: the world holds still while the camera admires Rex on the trailer.
+      this.trophyT = TROPHY_TIME;
+      this.thief.setCinematicTarget(new THREE.Vector3(vp.x, 0, vp.z - 4.5));
+    }
     if (id === 'skull') {
       this.roarT = 0;
       this.finish(true, 'Rex is complete. Time to leave.');
     } else if (n === UPGRADES.sneakersAt && !this.upgrades.has('sneakers')) {
       this.upgrades.add('sneakers');
-      this.ui?.toast('UPGRADE: Quiet Sneakers', 'Sprinting is now half as loud.', false, 2.4);
+      this.ui?.toast('UPGRADE: Quiet Sneakers', 'Sprinting is now half as loud. The guards are getting twitchy.', false, 2.6);
     } else if (n === UPGRADES.trolleyAt && !this.upgrades.has('trolley')) {
       this.upgrades.add('trolley');
-      this.ui?.toast('UPGRADE: Bone Trolley', 'Heavy bones no longer slow you down as much.', false, 2.4);
+      this.ui?.toast('UPGRADE: Bone Trolley', 'Heavy bones slow you less. The guards walk faster now.', false, 2.6);
     } else if (n === BONES.length - 1) {
       this.ui?.toast('Only the skull left!', 'It is in the Hall of Giants. Taking it trips every alarm.', false, 2.6);
     } else {
-      this.ui?.toast(`${n} / ${BONES.length} bones`, `+${formatMoney(b.spec.value)}  and a rubber chicken`, false, 1.6);
+      this.ui?.toast(`${n} / ${BONES.length} bones`, 'Rex is coming together. +1 rubber chicken.', false, 1.8);
     }
     this.updateHud();
   }
@@ -696,7 +858,25 @@ export class HeistGameMode extends ENGINE.GameMode {
     this.time += dt;
     this.hookThief();
     this.animateProps(dt);
-    if (this.state !== RunState.Playing || !this.thief) return;
+    this.tickSparks(dt);
+    this.ui?.tickHaul(dt);
+    if (this.state !== RunState.Playing || !this.thief) {
+      if (this.arrow) this.arrow.visible = false;
+      return;
+    }
+
+    if (this.trophyT > 0) {
+      this.trophyT -= dt;
+      this.thief.controlEnabled = false;
+      this.thief.applySpeed(this.carryFactor());
+      if (this.arrow) this.arrow.visible = false;
+      if (this.trophyT <= 0) {
+        this.thief.setCinematicTarget(null);
+        this.thief.controlEnabled = true;
+        this.thief.applySpeed(1);
+      }
+      return;
+    }
 
     if (this.endInfo) {
       this.tickEnding(dt);
@@ -741,7 +921,7 @@ export class HeistGameMode extends ENGINE.GameMode {
     let danger = 0;
     let chasing = false;
     for (const g of this.guards) {
-      g.tick(dt, sense, this.grid, 1);
+      g.tick(dt, sense, this.grid, this.lockdown ? 1 : 1 + ESCALATION_PER_BONE * this.bankedCount());
       danger = Math.max(danger, g.suspicion);
       if (g.state === GuardState.Chase) {
         chasing = true;
@@ -776,6 +956,7 @@ export class HeistGameMode extends ENGINE.GameMode {
 
     // Prompts, hints and the map.
     this.updatePrompt();
+    this.tickArrow(dt, p);
     this.tickHints(dt, p);
     this.updateHud();
     this.updateMap();
@@ -798,16 +979,17 @@ export class HeistGameMode extends ENGINE.GameMode {
     if (this.hintsShown.has(key) || this.hintT > 0) return;
     this.hintsShown.add(key);
     this.hintT = seconds + 0.6;
-    this.ui?.toast(title, sub, false, seconds);
+    this.ui?.hint(title, sub, seconds);
   }
 
   private tickHints(dt: number, p: Vec2): void {
     this.hintT = Math.max(0, this.hintT - dt);
-    if (this.elapsed > 3.2) this.hint('cones', 'Stay out of the light.', 'Guards see inside their flashlight cones. Walls block their view.');
-    if (this.elapsed > 9) this.hint('map', 'Gold dots = bones.', 'The map (top right) shows every bone, guard and torch.');
-    if (this.thief?.carried && this.thief.carried !== 'skull') this.hint('carry', 'Now get it out.', 'Back door, then the trailer. Heavy bones slow you and rattle.');
-    if (this.nearestPlinth() >= 0 && !this.thief?.posing) this.hint('plinth', 'Empty plinth!', 'Press F to strike a pose. Guards walk right past art.');
-    if (this.guards.some((g) => g.suspicion > 0.3 && g.state !== GuardState.Chase)) this.hint('sus', 'They noticed something...', 'Get out of the cone before the meter fills. Q throws a squeaky chicken.');
+    if (this.elapsed > 0.5) this.hint('arrow', 'Follow the gold arrow.', `It points to the nearest bone. ${this.k('WASD', 'Drag the left side of the screen')} to sneak.`);
+    if (this.elapsed > 4) this.hint('cones', 'Stay out of the light.', 'Guards see inside their flashlight cones. Walls block their view.');
+    if (this.elapsed > 14) this.hint('map', 'Gold dots = bones.', 'The map (top right) shows every bone, guard and torch.');
+    if (this.thief?.carried && this.thief.carried !== 'skull') this.hint('carry', 'Now get it out.', 'The green arrow leads to the trailer. Heavy bones slow you and rattle.');
+    if (this.nearestPlinth() >= 0 && !this.thief?.posing) this.hint('plinth', 'Empty plinth!', `${this.k('Press F', 'Tap POSE')} to strike a pose. Guards walk right past art.`);
+    if (this.guards.some((g) => g.suspicion > 0.3 && g.state !== GuardState.Chase)) this.hint('sus', 'They noticed something...', `Get out of the cone before the meter fills. ${this.k('Q', 'CHICKEN')} throws a squeaky chicken.`);
     if (rectContains(LASER_FENCE, p.x, p.z, 5)) this.hint('laser', 'Lasers on a timer.', 'Cross when the beams switch off. Watch the flicker.');
   }
 
@@ -925,6 +1107,8 @@ export class HeistGameMode extends ENGINE.GameMode {
     if (!this.thief || !this.ui) return;
     const t = this.thief;
     const p = this.thiefPos();
+    const nb = this.nearestBone();
+    this.ui.setTouchHot(nb && !t.carried ? 'grab' : !nb && !t.posing && this.nearestPlinth() >= 0 ? 'pose' : null);
     if (t.carried && rectContains(VAN_ZONE, p.x, p.z, 4)) {
       this.ui.setPrompt('\u2193', 'Bring it to the trailer');
       return;
@@ -955,10 +1139,10 @@ export class HeistGameMode extends ENGINE.GameMode {
     const lateNight = this.elapsed > RUN.nightLength - 60;
     this.ui.setStats(museumClock(this.elapsed, RUN.nightLength), this.haulValue(), this.chickensLeft, RUN.maxStrikes - this.strikes, lateNight);
     let goal: string;
-    if (this.lockdown) goal = 'RUN! Get the skull to the trailer. The main door is shutting.';
+    if (this.lockdown) goal = 'RUN! The main door is shutting. Follow the red arrow to the trailer.';
     else if (this.thief?.carried) goal = `Carry the ${this.bones.get(this.thief.carried)!.spec.name} out the back door to the trailer.`;
     else if (!this.skullLocked()) goal = 'Last piece: steal the skull from the Hall of Giants.';
-    else goal = `Find the bones (${this.bankedCount()} / ${BONES.length - 1} before the skull). Follow the golden beams.`;
+    else goal = `Find the bones (${this.bankedCount()} / ${BONES.length - 1} before the skull). Follow the gold arrow.`;
     this.ui.setGoal(goal);
   }
 }

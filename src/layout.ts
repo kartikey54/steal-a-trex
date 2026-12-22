@@ -120,8 +120,8 @@ export const BLOCKS: Rect[] = [
 export const LASER_FENCE: Rect = { x0: 10.3, z0: -12.25, x1: 27.7, z1: -11.75 };
 
 export const BONES: BoneSpec[] = [
-  { id: 'arms', name: 'Tiny Arms', placard: 'Lost & Found. Nobody asked for them back.',
-    pos: { x: 25.6, z: 12.2 }, speedFactor: 1.0, heavy: false, value: 8000 },
+  { id: 'arms', name: 'Tiny Arms', placard: 'Left in the corridor. Nobody asked for them back.',
+    pos: { x: 7, z: 12.4 }, speedFactor: 1.0, heavy: false, value: 8000 },
   { id: 'spine', name: 'Spine', placard: 'Seventy million years old. Still has good posture.',
     pos: { x: -24, z: -18.5 }, speedFactor: 0.86, heavy: false, value: 12000 },
   { id: 'leftLeg', name: 'Left Leg', placard: 'On loan to the Aztec wing. For some reason.',
