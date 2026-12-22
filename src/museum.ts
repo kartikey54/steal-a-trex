@@ -305,8 +305,8 @@ export function buildMuseum(world: ENGINE.World): MuseumHandles {
 
   // Alarm lights: dark until the lockdown, then they pulse red.
   const alarmLights: THREE.PointLight[] = [];
-  for (const [x, z] of [[0, 11], [-19, -6], [0, -2], [19, -2]] as const) {
-    const l = new THREE.PointLight(PALETTE.alarm, 0, 18, 2);
+  for (const [x, z] of [[0, 9], [-3, -6]] as const) {
+    const l = new THREE.PointLight(PALETTE.alarm, 0, 30, 1.6);
     l.position.set(x, 3.5, z);
     deco.add(l);
     alarmLights.push(l);
