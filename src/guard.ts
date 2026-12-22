@@ -91,17 +91,20 @@ export class Guard {
     this.reset();
   }
 
-  public reset(): void {
+  /** Back to the beat. `startAt` picks the waypoint the guard starts from, so nights can differ. */
+  public reset(startAt = 0): void {
+    const n = this.spec.route.length;
+    const k = ((startAt % n) + n) % n;
     this.state = GuardState.Patrol;
     this.suspicion = 0;
-    this.pos = { ...this.spec.route[0] };
-    this.routeIdx = 1;
-    this.routeDir = 1;
+    this.pos = { ...this.spec.route[k] };
+    if (this.spec.pingPong && k === n - 1) { this.routeIdx = k - 1; this.routeDir = -1; }
+    else { this.routeIdx = (k + 1) % n; this.routeDir = 1; }
     this.waitT = 0;
     this.path = [];
     this.lastSeen = null;
     this.distractT = 0;
-    this.yaw = yawTo(this.spec.route[0], this.spec.route[1]);
+    this.yaw = yawTo(this.pos, this.spec.route[this.routeIdx]);
     this.place();
   }
 

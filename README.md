@@ -31,6 +31,10 @@ On a phone or tablet: drag anywhere on the left half to move, and use the GRAB, 
 
 You have three lives and until 6 AM.
 
+![The gold arrow points to the next bone](docs/arrow.png)
+
+![Rex leaves on the trailer](docs/getaway.png)
+
 ## The tricks
 
 - **Pose.** Stand on an empty plinth and press F. You are now art. Guards walk right past.
@@ -38,6 +42,7 @@ You have three lives and until 6 AM.
 - **Lasers.** The vault fence runs on a timer. Cross when it flickers off.
 - **Upgrades.** Bank two bones for Quiet Sneakers (sprinting is half as loud). Bank four for the Bone Trolley (heavy bones slow you less).
 - **Lockdown.** Chickens still work on guards in a chase, and a statue fools the cameras too.
+- **New nights.** From the second night the curators move the bones and the guards start from different corners.
 - **Ghost.** Finish without a single chase for a big bonus and an S grade.
 
 ## How it is built

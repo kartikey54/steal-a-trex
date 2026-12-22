@@ -299,7 +299,8 @@ export function buildMuseum(world: ENGINE.World): MuseumHandles {
   lamp(0, -10, 0xffd9a0, 30, 16);   // over the mount
   lamp(-19, -6, 0xffb27a, 22, 16);  // Aztec
   lamp(19, 1, 0xd8e4ff, 14, 13);    // storage
-  lamp(19, -18, 0x7affe0, 20, 13);  // vault
+  lamp(19, -18, 0x7affe0, 34, 16);  // vault
+  lamp(19, -9, 0x9fe8ff, 14, 10);   // vault, by the lasers
   lamp(-14, 11, 0xffc890, 10, 14);  // corridor west
   lamp(14, 11, 0xffc890, 10, 14);   // corridor east
 

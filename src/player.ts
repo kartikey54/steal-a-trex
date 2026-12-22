@@ -174,7 +174,7 @@ export class ThiefPawn extends ENGINE.DefaultCharacterPawn {
         // Swing to a low three-quarter view so Rex reads in profile on the trailer.
         const here = this.getWorldPosition(new THREE.Vector3());
         const local = this.cinematic.clone().sub(here);
-        this.cinTarget.lerp(local.clone().add(new THREE.Vector3(-10, 6.5, -3)), 1 - Math.exp(-dt * 2.5));
+        this.cinTarget.lerp(local.clone().add(new THREE.Vector3(-8.5, 5, -2.5)), 1 - Math.exp(-dt * 4));
         base.copy(this.cinTarget);
       } else {
         this.cinTarget.copy(this.camOffset);

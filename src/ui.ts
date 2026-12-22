@@ -61,8 +61,8 @@ const CSS = `
 .sar-card .sar-btn{margin:0 6px}
 .sar-map{position:absolute;right:18px;top:84px;border-radius:14px;background:rgba(14,20,48,.72);box-shadow:inset 0 0 0 1px rgba(255,201,74,.35);padding:6px}
 .sar-mute{position:absolute;right:18px;bottom:16px;pointer-events:auto;cursor:pointer;background:rgba(14,20,48,.72);color:#f5ecd7;border:0;border-radius:12px;padding:8px 12px;font-weight:700}
-.sar-hint{position:absolute;left:50%;bottom:calc(22% + 52px);transform:translate(-50%,8px);max-width:min(560px,80vw);background:rgba(14,20,48,.86);border-left:4px solid #ffc94a;border-radius:10px;padding:8px 14px;font-size:14px;line-height:1.35;color:#f5ecd7;opacity:0;transition:opacity .2s,transform .2s;text-align:left}
-.sar-hint.on{opacity:1;transform:translate(-50%,0)}
+.sar-hint{position:absolute;left:18px;top:118px;transform:translateX(-8px);max-width:min(340px,40vw);background:rgba(14,20,48,.86);border-left:4px solid #ffc94a;border-radius:10px;padding:8px 14px;font-size:14px;line-height:1.35;color:#f5ecd7;opacity:0;transition:opacity .2s,transform .2s;text-align:left}
+.sar-hint.on{opacity:1;transform:none}
 .sar-hint b{display:block;color:#ffc94a;font-size:15px;margin-bottom:2px}
 .sar-pop{position:absolute;font-family:Georgia,serif;font-weight:900;font-size:30px;color:#ffc94a;text-shadow:0 3px 0 #8a6a2a,0 6px 18px rgba(0,0,0,.7);pointer-events:none;transform:translate(-50%,-50%);animation:sar-rise 1.3s ease-out forwards;white-space:nowrap}
 @keyframes sar-rise{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}15%{opacity:1;transform:translate(-50%,-60%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-260%) scale(1)}}
@@ -81,8 +81,8 @@ const CSS = `
 .sar-tbtn.run{width:62px;height:62px;font-size:13px;right:calc(120px + env(safe-area-inset-right));bottom:calc(104px + env(safe-area-inset-bottom));background:rgba(255,138,95,.9)}
 .sar-tbtn.pause{width:48px;height:48px;font-size:18px;border-radius:12px;left:calc(16px + env(safe-area-inset-left));top:calc(16px + env(safe-area-inset-top));background:rgba(14,20,48,.8);color:#f5ecd7;box-shadow:inset 0 0 0 1px rgba(255,201,74,.4)}
 .sar-root.touch .sar-keys{display:none}
-.sar-root.touch .sar-bones{left:50%;transform:translateX(-50%);bottom:auto;top:8px;padding:4px 8px}
-.sar-root.touch .sar-bone{width:34px;height:34px;font-size:8px}
+.sar-root.touch .sar-bones{left:calc(74px + env(safe-area-inset-left));bottom:auto;top:10px;padding:4px 6px;gap:4px}
+.sar-root.touch .sar-bone{width:32px;height:32px;font-size:7px}
 .sar-root.touch .sar-goal{top:auto;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom));font-size:12px;max-width:44vw;padding:6px 12px}
 .sar-root.touch .sar-stats{gap:6px;right:10px;top:8px}
 .sar-root.touch .sar-chip{min-width:58px;padding:5px 8px;font-size:14px}

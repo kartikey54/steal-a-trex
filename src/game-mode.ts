@@ -48,7 +48,9 @@ interface Spark { mesh: THREE.Mesh; vel: THREE.Vector3; life: number }
 /** Guards get a little quicker with every bone that leaves the building. */
 const ESCALATION_PER_BONE = 0.025;
 /** Seconds of the trophy shot after each bone is banked (the world holds still). */
-const TROPHY_TIME = 1.15;
+const TROPHY_TIME = 2.0;
+/** Seconds the world holds after a bust before the thief is walked out. */
+const BUST_TIME = 1.0;
 
 @ENGINE.GameClass()
 export class HeistGameMode extends ENGINE.GameMode {
@@ -89,6 +91,10 @@ export class HeistGameMode extends ENGINE.GameMode {
   private arrowT = 0;
   private sparks: Spark[] = [];
   private trophyT = 0;
+  private bustT = 0;
+  private bustBy: Guard | null = null;
+  private night = 0;
+  private bonePos = new Map<BoneId, Vec2>();
 
   public override initialize(options?: ENGINE.GameModeOptions): void {
     super.initialize({
@@ -204,12 +210,15 @@ export class HeistGameMode extends ENGINE.GameMode {
 
   /** Start and Retry both come through here. Resets everything a night touches. */
   private launchRun(): void {
+    this.night++;
     this.resetWorld();
     AUDIO.stopMusic();
     AUDIO.startMusic();
     AUDIO.setTension(0);
     this.transitionToState(RunState.Playing);
-    this.ui?.toast('Midnight.', 'The T-Rex is in pieces. Follow the gold arrow.', false, 2.4);
+    if (this.night > 1) this.ui?.toast(`Night ${this.night}.`, 'The curators moved the bones. The guards changed shifts.', false, 2.6);
+    else this.ui?.toast('Midnight.', 'The T-Rex is in pieces. Follow the gold arrow to the first bone.', false, 2.6);
+    this.hintT = 2.8; // let the opening banner speak first
   }
 
   private resetWorld(): void {
@@ -243,11 +252,29 @@ export class HeistGameMode extends ENGINE.GameMode {
     }
     for (const c of this.chickens) c.mesh.removeFromParent();
     this.chickens = [];
+    // Night 1 is the designed layout. From night 2 the curators move the loose bones around
+    // (the skull stays on its mount) and the guards start their beats from different corners.
+    const shuffle = this.night > 1;
+    const spots = BONES.filter((s) => s.id !== 'skull').map((s) => s.pos);
+    if (shuffle) {
+      for (let i = spots.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [spots[i], spots[j]] = [spots[j], spots[i]];
+      }
+    }
+    let si = 0;
+    for (const spec of BONES) this.bonePos.set(spec.id, spec.id === 'skull' ? spec.pos : spots[si++]);
     for (const g of this.guards) {
-      g.reset();
+      g.reset(shuffle ? Math.floor(Math.random() * g.spec.route.length) : 0);
       g.setVisible(true);
     }
     for (const b of this.bones.values()) {
+      const at = this.bonePos.get(b.spec.id)!;
+      b.spec = { ...b.spec, pos: at };
+      b.pedestal.position.x = at.x;
+      b.pedestal.position.z = at.z;
+      b.beam.position.x = at.x;
+      b.beam.position.z = at.z;
       b.state = 'pedestal';
       b.pedestal.visible = true;
       b.beam.visible = true;
@@ -259,6 +286,8 @@ export class HeistGameMode extends ENGINE.GameMode {
     this.hintsShown.clear();
     this.hintT = 0;
     this.trophyT = 0;
+    this.bustT = 0;
+    this.bustBy = null;
     for (const sp of this.sparks) sp.mesh.removeFromParent();
     this.sparks = [];
     this.upgrades.clear();
@@ -592,6 +621,7 @@ export class HeistGameMode extends ENGINE.GameMode {
     this.thief.addShake(0.25);
     this.burst(new THREE.Vector3(b.spec.pos.x, 1.2, b.spec.pos.z), b.spec.id === 'skull' ? PALETTE.alarm : PALETTE.gold, 14, 4);
     this.ui?.bumpBone(b.spec.id);
+    this.hintT = 0;
     if (b.spec.id === 'skull') {
       this.chickensLeft += 1;
       this.startLockdown();
@@ -710,12 +740,29 @@ export class HeistGameMode extends ENGINE.GameMode {
   // Busts, banking and the end of the night
   // ======================================================================
 
+  /** Caught: the world freezes for a beat with the guard's hand on your shoulder, then you are walked out. */
   private bust(by: Guard): void {
     if (!this.thief) return;
     this.busts++;
     this.strikes++;
     AUDIO.busted();
     this.thief.addShake(1);
+    this.bustT = BUST_TIME;
+    this.bustBy = by;
+    const left = RUN.maxStrikes - this.strikes;
+    if (left > 0) this.ui?.toast('BUSTED!', `${by.spec.name} grabs your collar. ${left} ${left === 1 ? 'life' : 'lives'} left.`, true, 2.2);
+    this.thief.controlEnabled = false;
+    this.thief.applySpeed(1);
+    if (this.thief.carried) {
+      const p = this.thiefPos();
+      this.burst(new THREE.Vector3(p.x, 2.2, p.z), PALETTE.bone, 16, 4);
+    }
+  }
+
+  private finishBust(): void {
+    const by = this.bustBy;
+    this.bustBy = null;
+    if (!this.thief || !by) return;
     const carried = this.thief.carried;
     if (carried) {
       const b = this.bones.get(carried)!;
@@ -747,9 +794,8 @@ export class HeistGameMode extends ENGINE.GameMode {
       return;
     }
     this.thief.teleport({ position: new THREE.Vector3(PLAYER_START.x, 0.95, PLAYER_START.z) });
+    this.thief.controlEnabled = true;
     this.thief.applySpeed(1);
-    const left = RUN.maxStrikes - this.strikes;
-    this.ui?.toast('BUSTED!', `${by.spec.name} walked you out. ${left} ${left === 1 ? 'life' : 'lives'} left.`, true, 2.2);
     this.updateHud();
   }
 
@@ -791,7 +837,7 @@ export class HeistGameMode extends ENGINE.GameMode {
     } else if (n === BONES.length - 1) {
       this.ui?.toast('Only the skull left!', 'It is in the Hall of Giants. Taking it trips every alarm.', false, 2.6);
     } else {
-      this.ui?.toast(`${n} / ${BONES.length} bones`, 'Rex is coming together. +1 rubber chicken.', false, 1.8);
+      this.ui?.toast(`${n} / ${BONES.length} bones`, 'Rex is coming together. +1 rubber chicken.', false, 2.0);
     }
     this.updateHud();
   }
@@ -799,7 +845,7 @@ export class HeistGameMode extends ENGINE.GameMode {
   private finish(escaped: boolean, reason: string): void {
     if (this.endInfo) return;
     this.endInfo = { escaped, reason };
-    this.endT = RUN.resultDelay + (escaped ? 1.8 : 0);
+    this.endT = RUN.resultDelay + (escaped ? 3.6 : 0);
     if (this.thief) { this.thief.controlEnabled = false; this.thief.applySpeed(1); }
     AUDIO.setTension(0);
     this.ui?.setAlarm(false);
@@ -809,6 +855,7 @@ export class HeistGameMode extends ENGINE.GameMode {
     if (escaped) {
       this.vanDriveT = 0;
       this.ui?.toast('GOT HIM!', 'Rex rides again.', false, 2.6);
+      this.updateHud();
       for (const g of this.guards) g.calmDown(this.grid);
     } else {
       this.ui?.toast(reason.startsWith('Dawn') ? 'SUNRISE.' : 'CAUGHT.', reason, true, 2.4);
@@ -862,6 +909,13 @@ export class HeistGameMode extends ENGINE.GameMode {
     this.ui?.tickHaul(dt);
     if (this.state !== RunState.Playing || !this.thief) {
       if (this.arrow) this.arrow.visible = false;
+      return;
+    }
+
+    if (this.bustT > 0) {
+      this.bustT -= dt;
+      if (this.arrow) this.arrow.visible = false;
+      if (this.bustT <= 0) this.finishBust();
       return;
     }
 
@@ -984,7 +1038,7 @@ export class HeistGameMode extends ENGINE.GameMode {
 
   private tickHints(dt: number, p: Vec2): void {
     this.hintT = Math.max(0, this.hintT - dt);
-    if (this.elapsed > 0.5) this.hint('arrow', 'Follow the gold arrow.', `It points to the nearest bone. ${this.k('WASD', 'Drag the left side of the screen')} to sneak.`);
+    if (this.elapsed > 2.8) this.hint('move', this.k('WASD to sneak.', 'Drag the left side to sneak.'), 'The arrow at your feet points to the nearest bone.');
     if (this.elapsed > 4) this.hint('cones', 'Stay out of the light.', 'Guards see inside their flashlight cones. Walls block their view.');
     if (this.elapsed > 14) this.hint('map', 'Gold dots = bones.', 'The map (top right) shows every bone, guard and torch.');
     if (this.thief?.carried && this.thief.carried !== 'skull') this.hint('carry', 'Now get it out.', 'The green arrow leads to the trailer. Heavy bones slow you and rattle.');
@@ -1139,10 +1193,11 @@ export class HeistGameMode extends ENGINE.GameMode {
     const lateNight = this.elapsed > RUN.nightLength - 60;
     this.ui.setStats(museumClock(this.elapsed, RUN.nightLength), this.haulValue(), this.chickensLeft, RUN.maxStrikes - this.strikes, lateNight);
     let goal: string;
-    if (this.lockdown) goal = 'RUN! The main door is shutting. Follow the red arrow to the trailer.';
+    if (this.endInfo?.escaped) goal = 'Rex rides again. Nobody saw a thing. Probably.';
+    else if (this.lockdown) goal = 'RUN! The main door is shutting. Follow the red arrow to the trailer.';
     else if (this.thief?.carried) goal = `Carry the ${this.bones.get(this.thief.carried)!.spec.name} out the back door to the trailer.`;
     else if (!this.skullLocked()) goal = 'Last piece: steal the skull from the Hall of Giants.';
-    else goal = `Find the bones (${this.bankedCount()} / ${BONES.length - 1} before the skull). Follow the gold arrow.`;
+    else goal = `Bones home: ${this.bankedCount()} / ${BONES.length}. Follow the gold arrow. The skull comes last.`;
     this.ui.setGoal(goal);
   }
 }
