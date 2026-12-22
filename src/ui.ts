@@ -80,6 +80,7 @@ const CSS = `
 .sar-tbtn.chick{width:62px;height:62px;font-size:10px;right:calc(40px + env(safe-area-inset-right));bottom:calc(136px + env(safe-area-inset-bottom))}
 .sar-tbtn.run{width:62px;height:62px;font-size:13px;right:calc(120px + env(safe-area-inset-right));bottom:calc(104px + env(safe-area-inset-bottom));background:rgba(255,138,95,.9)}
 .sar-tbtn.pause{width:48px;height:48px;font-size:18px;border-radius:12px;left:calc(16px + env(safe-area-inset-left));top:calc(16px + env(safe-area-inset-top));background:rgba(14,20,48,.8);color:#f5ecd7;box-shadow:inset 0 0 0 1px rgba(255,201,74,.4)}
+.sar-root.cine .sar-goal,.sar-root.cine .sar-map,.sar-root.cine .sar-hint,.sar-root.cine .sar-prompt,.sar-root.cine .sar-eye,.sar-root.cine .sar-touch,.sar-root.cine .sar-stats,.sar-root.cine .sar-alarm{display:none}
 .sar-root.touch .sar-keys{display:none}
 .sar-root.touch .sar-bones{left:calc(74px + env(safe-area-inset-left));bottom:auto;top:10px;padding:4px 6px;gap:4px}
 .sar-root.touch .sar-bone{width:32px;height:32px;font-size:7px}
@@ -324,6 +325,15 @@ export class HeistUI {
     this.hintEl.classList.add('on');
     if (this.hintTimer !== null) window.clearTimeout(this.hintTimer);
     this.hintTimer = window.setTimeout(() => this.hintEl.classList.remove('on'), seconds * 1000);
+  }
+
+  public clearHint(): void {
+    this.hintEl.classList.remove('on');
+  }
+
+  /** Cinematic: hide everything but the bone tray and the banner while the van leaves. */
+  public setCinematic(on: boolean): void {
+    this.root.classList.toggle('cine', on);
   }
 
   // ---------------------------------------------------------------- Minimap

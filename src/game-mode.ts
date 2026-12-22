@@ -95,6 +95,7 @@ export class HeistGameMode extends ENGINE.GameMode {
   private bustBy: Guard | null = null;
   private night = 0;
   private bonePos = new Map<BoneId, Vec2>();
+  private vanKey: THREE.PointLight | null = null;
 
   public override initialize(options?: ENGINE.GameModeOptions): void {
     super.initialize({
@@ -283,6 +284,9 @@ export class HeistGameMode extends ENGINE.GameMode {
     }
     this.ui?.setAlarm(false);
     this.ui?.setPrompt(null);
+    this.ui?.setCinematic(false);
+    this.ui?.clearHint();
+    if (this.vanKey) this.vanKey.intensity = 0;
     this.hintsShown.clear();
     this.hintT = 0;
     this.trophyT = 0;
@@ -342,6 +346,12 @@ export class HeistGameMode extends ENGINE.GameMode {
       this.museum.van.add(onTrailer);
       this.bones.set(spec.id, { spec, state: 'pedestal', pedestal, beam, onTrailer, fly: null });
     }
+    // A warm key light on Rex for the trophy shots and the getaway; off while sneaking.
+    const key = new THREE.PointLight(0xffe2b0, 0, 16, 1.6);
+    key.name = 'RexKeyLight';
+    key.position.set(-4.5, 6, -5);
+    this.museum.van.add(key);
+    this.vanKey = key;
   }
 
   private bankedCount(): number {
@@ -793,6 +803,7 @@ export class HeistGameMode extends ENGINE.GameMode {
       this.finish(false, `${by.spec.name} caught you for the last time.`);
       return;
     }
+    this.ui?.clearHint();
     this.thief.teleport({ position: new THREE.Vector3(PLAYER_START.x, 0.95, PLAYER_START.z) });
     this.thief.controlEnabled = true;
     this.thief.applySpeed(1);
@@ -820,6 +831,8 @@ export class HeistGameMode extends ENGINE.GameMode {
     this.burst(new THREE.Vector3(vp.x, 2.6, vp.z - 4.6), PALETTE.gold, 26, 6);
     this.ui?.bumpBone(id);
     this.ui?.pop(`+${formatMoney(b.spec.value)}`, 50, 40);
+    this.ui?.clearHint();
+    if (this.vanKey) this.vanKey.intensity = 40;
     if (id !== 'skull') {
       // Trophy shot: the world holds still while the camera admires Rex on the trailer.
       this.trophyT = TROPHY_TIME;
@@ -854,6 +867,9 @@ export class HeistGameMode extends ENGINE.GameMode {
     if (this.museum) for (const l of this.museum.alarmLights) l.intensity = 0;
     if (escaped) {
       this.vanDriveT = 0;
+      this.ui?.setCinematic(true);
+      this.ui?.clearHint();
+      if (this.vanKey) this.vanKey.intensity = 60;
       this.ui?.toast('GOT HIM!', 'Rex rides again.', false, 2.6);
       this.updateHud();
       for (const g of this.guards) g.calmDown(this.grid);
@@ -926,6 +942,7 @@ export class HeistGameMode extends ENGINE.GameMode {
       if (this.arrow) this.arrow.visible = false;
       if (this.trophyT <= 0) {
         this.thief.setCinematicTarget(null);
+        if (this.vanKey) this.vanKey.intensity = 0;
         this.thief.controlEnabled = true;
         this.thief.applySpeed(1);
       }
