@@ -14,6 +14,8 @@ import { FloorGrid, angleDelta, inCone, suspicionRate, yawTo } from './logic.js'
 
 export enum GuardState { Patrol, Investigate, Chase, Search, Return }
 
+const CONE_RAYS = 25;
+
 const ICON_Q = iconTexture('?', '#ffc94a', '#1b1b2a');
 const ICON_X = iconTexture('!', '#ff3b3b', '#ffffff');
 const ICON_Z = iconTexture('…', '#7d95ff', '#ffffff');
@@ -49,6 +51,9 @@ export class Guard {
   private walkT = 0;
   private lookBase = 0;
   private iconT = 0;
+  private distractT = 0;
+  private coneT = 0;
+  private coneGeo: THREE.BufferGeometry;
   public onSpotted: (() => void) | null = null;
   public onSuspicious: (() => void) | null = null;
 
@@ -61,6 +66,13 @@ export class Guard {
     this.node.add(this.rig.root);
     this.cone = coneMesh(GUARD.visionRange, GUARD.visionHalfAngle, 0xfff2b0, 0.16);
     this.coneMat = this.cone.material as THREE.MeshBasicMaterial;
+    // The drawn cone is rebuilt from rays so it stops at walls, matching what the guard can see.
+    this.coneGeo = new THREE.BufferGeometry();
+    this.coneGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array((CONE_RAYS + 1) * 3), 3));
+    const idx: number[] = [];
+    for (let i = 1; i < CONE_RAYS; i++) idx.push(0, i + 1, i);
+    this.coneGeo.setIndex(idx);
+    this.cone.geometry = this.coneGeo;
     this.node.add(this.cone);
     this.spot = new THREE.SpotLight(0xfff0c0, 40, GUARD.visionRange + 2, GUARD.visionHalfAngle * 1.05, 0.45, 1.6);
     this.spot.position.set(0.45, 1.3, -0.4);
@@ -88,6 +100,7 @@ export class Guard {
     this.waitT = 0;
     this.path = [];
     this.lastSeen = null;
+    this.distractT = 0;
     this.yaw = yawTo(this.spec.route[0], this.spec.route[1]);
     this.place();
   }
@@ -103,8 +116,9 @@ export class Guard {
   }
 
   /** Hear a chicken (or the laser alarm) at a point. */
-  public hear(at: Vec2, grid: FloorGrid, radius: number): boolean {
-    if (this.state === GuardState.Chase) return false;
+  public hear(at: Vec2, grid: FloorGrid, radius: number, evenChasing = false): boolean {
+    if (this.state === GuardState.Chase && !evenChasing) return false;
+    if (evenChasing) this.distractT = GUARD.investigateTime + 1.5;
     if (Math.hypot(at.x - this.pos.x, at.z - this.pos.z) > radius) return false;
     this.state = GuardState.Investigate;
     this.stateT = 0;
@@ -167,7 +181,8 @@ export class Guard {
     const d = Math.hypot(s.thief.x - this.pos.x, s.thief.z - this.pos.z);
 
     // ---------------------------------------------------- Perception
-    if (s.lockdown && this.state !== GuardState.Chase) this.startLockdownChase();
+    this.distractT = Math.max(0, this.distractT - dt);
+    if (s.lockdown && this.state !== GuardState.Chase && this.distractT <= 0 && !s.hidden) this.startLockdownChase();
     if (this.state !== GuardState.Chase) {
       const heard = !s.hidden && s.noiseRadius > 0 && d < s.noiseRadius && grid.lineOfSight(this.pos, s.thief);
       if (seen) {
@@ -237,8 +252,8 @@ export class Guard {
         break;
       }
       case GuardState.Chase: {
-        if (seen || s.lockdown) {
-          // In a lockdown the cameras tell every guard where the thief is.
+        if (seen || (s.lockdown && !s.hidden)) {
+          // In a lockdown the cameras tell every guard where the thief is (statues fool cameras too).
           this.lastSeen = { ...s.thief };
           this.sinceSeen = 0;
         } else {
@@ -251,7 +266,8 @@ export class Guard {
         }
         const speed = (s.lockdown ? GUARD.alarmChaseSpeed : GUARD.chaseSpeed) * timeMul;
         const arrived = this.followPath(speed, dt);
-        if (!s.lockdown && (this.sinceSeen > GUARD.loseSightTime || (arrived && !seen))) {
+        if ((!s.lockdown && (this.sinceSeen > GUARD.loseSightTime || (arrived && !seen))) || (s.lockdown && s.hidden && arrived && !seen)) {
+          if (s.lockdown) this.distractT = GUARD.searchTime;
           this.state = GuardState.Search;
           this.stateT = 0;
           this.suspicion = 0.6;
@@ -262,6 +278,11 @@ export class Guard {
       }
     }
 
+    this.coneT -= dt;
+    if (this.coneT <= 0) {
+      this.coneT = 0.06;
+      this.updateCone(grid);
+    }
     this.animate(dt);
     this.place();
   }
@@ -300,6 +321,25 @@ export class Guard {
     if (this.path.length === 0) return true;
     if (this.moveTo(this.path[0], speed, dt)) this.path.shift();
     return this.path.length === 0;
+  }
+
+  /** Rebuild the drawn flashlight fan so each ray stops at the first wall or exhibit. */
+  private updateCone(grid: FloorGrid): void {
+    const pos = this.coneGeo.getAttribute('position') as THREE.BufferAttribute;
+    const range = this.state === GuardState.Chase ? GUARD.visionRange * 1.4 : GUARD.visionRange;
+    const half = this.state === GuardState.Chase ? GUARD.visionHalfAngle * 1.6 : GUARD.visionHalfAngle;
+    pos.setXYZ(0, 0, 0, 0);
+    for (let i = 0; i < CONE_RAYS; i++) {
+      const a = -half + (2 * half * i) / (CONE_RAYS - 1);
+      const wx = Math.sin(this.yaw + a);
+      const wz = -Math.cos(this.yaw + a);
+      let d = 0.3;
+      while (d < range && !grid.blocksSight(this.pos.x + wx * d, this.pos.z + wz * d)) d += 0.25;
+      d = Math.min(d, range);
+      pos.setXYZ(i + 1, Math.sin(a) * d, 0, -Math.cos(a) * d);
+    }
+    pos.needsUpdate = true;
+    this.coneGeo.computeBoundingSphere();
   }
 
   private animate(dt: number): void {

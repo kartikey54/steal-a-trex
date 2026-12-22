@@ -289,7 +289,7 @@ export function buildMuseum(world: ENGINE.World): MuseumHandles {
   // ---------------------------------------------------------------- Lighting
   // Moonlight comes from the scene's directional light (tinted in the scene file). Add a cool sky
   // fill and a few warm exhibit lamps so each room reads as a place.
-  const hemi = new THREE.HemisphereLight(0x5a6ec8, 0x1a1420, 1.1);
+  const hemi = new THREE.HemisphereLight(0x6a7ed8, 0x241a2a, 1.6);
   deco.add(hemi);
   const lamp = (x: number, z: number, color: number, intensity: number, dist: number): void => {
     const l = new THREE.PointLight(color, intensity, dist, 2);

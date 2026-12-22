@@ -30,6 +30,8 @@ You have three lives and until 6 AM.
 - **Pose.** Stand on an empty plinth and press F. You are now art. Guards walk right past.
 - **Chicken.** Throw it and it squeaks. Nearby guards go and look.
 - **Lasers.** The vault fence runs on a timer. Cross when it flickers off.
+- **Upgrades.** Bank two bones for Quiet Sneakers (sprinting is half as loud). Bank four for the Bone Trolley (heavy bones slow you less).
+- **Lockdown.** Chickens still work on guards in a chase, and a statue fools the cameras too.
 - **Ghost.** Finish without a single chase for a big bonus and an S grade.
 
 ## How it is built
@@ -48,7 +50,7 @@ flowchart LR
   GM --> A[audio.ts\nsynth music and sounds]
 ```
 
-- Guards walk a beat, sweep their torch at corners, fill a suspicion meter when they see you, chase, then search where they lost you.
+- Guards walk a beat, sweep their torch at corners, fill a suspicion meter when they see you, chase, then search where they lost you. Each torch cone is rebuilt from rays several times a second, so the light you see stops at walls exactly where the guard's sight does.
 - Paths use a half-metre grid with line-of-sight smoothing, so guards take sensible routes around exhibits.
 - All sound is made live with Web Audio: a sneaky pizzicato bed that speeds up in a chase, a siren for the lockdown, and a rubber chicken.
 - Models are built in code from simple blocks, to match The Sandbox's voxel look. Room dressing comes from the engine's Sandbox asset library.

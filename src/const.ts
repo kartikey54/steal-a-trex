@@ -66,7 +66,8 @@ export const LASER = {
   onTime: 2.0,             // s beams are live
   offTime: 1.7,            // s beams are off
   warnTime: 0.45,          // s of flicker before they come back
-  alarmTime: 7,            // s every guard hunts the tripped spot
+  alarmTime: 7,            // s before the lasers can raise another alarm
+  alarmRadius: 16,         // m: guards this close to a tripped laser come to look
 } as const;
 
 // ============================================================================
@@ -84,6 +85,17 @@ export const CHICKEN = {
 export const LOCKDOWN = {
   shutterDelay: 0.6,       // s before the main hall shutter starts to fall
   shutterTime: 2.4,        // s for the shutter to close
+} as const;
+
+// ============================================================================
+// Upgrades earned by banking bones
+// ============================================================================
+export const UPGRADES = {
+  sneakersAt: 2,           // bones banked to unlock Quiet Sneakers
+  sneakersNoise: 0.5,      // sprint noise radius multiplier with sneakers
+  trolleyAt: 4,            // bones banked to unlock the Bone Trolley
+  trolleyBonus: 0.12,      // added to a heavy bone's carry speed factor
+  adrenalineFactor: 0.86,  // carry speed factor floor during the lockdown
 } as const;
 
 // ============================================================================

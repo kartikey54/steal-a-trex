@@ -8,7 +8,7 @@ import * as THREE from 'three';
 
 import { REX_SLOTS, buildBone, glowMat } from './art.js';
 import { AUDIO } from './audio.js';
-import { CHICKEN, GUARD, LASER, LOCKDOWN, PALETTE, PLAYER, RUN, SCORE } from './const.js';
+import { CHICKEN, GUARD, LASER, LOCKDOWN, PALETTE, PLAYER, RUN, SCORE, UPGRADES } from './const.js';
 import { Guard, GuardState } from './guard.js';
 import {
   BONES, BoneId, BoneSpec, GUARDS, LASER_FENCE, PLAYER_START, PLINTHS, SHUTTER, VAN_ZONE, Vec2, rectContains, roomAt,
@@ -125,12 +125,18 @@ export class HeistGameMode extends ENGINE.GameMode {
     this.resetWorld();
     this.transitionToState(RunState.Title);
     this.installTestHook();
+    window.addEventListener('blur', this.blurHandler);
     return true;
   }
 
+  private blurHandler = (): void => {
+    if (this.thief) this.thief.sprinting = false;
+    if (this.state === RunState.Playing) this.transitionToState(RunState.Paused);
+  };
+
   /** `?test=1` exposes a tiny hook for automated playtests (teleport, read state). Absent otherwise. */
   private installTestHook(): void {
-    if (typeof window === 'undefined' || !/[?&]test=1/.test(window.location.search)) return;
+    if (typeof window === 'undefined' || !/[?&]test=1/.test(window.location.search) || !/^(localhost|127\.0\.0\.1)$/.test(window.location.hostname)) return;
     (window as unknown as Record<string, unknown>).__heist = {
       teleport: (x: number, z: number) => this.thief?.teleport({ position: new THREE.Vector3(x, 0.95, z) }),
       state: () => ({
@@ -154,6 +160,7 @@ export class HeistGameMode extends ENGINE.GameMode {
 
   public override endPlay(): boolean {
     this.thief?.onKeyDown.remove(this.keyHandler);
+    window.removeEventListener('blur', this.blurHandler);
     AUDIO.stopMusic();
     this.ui?.dispose();
     return super.endPlay();
@@ -236,6 +243,7 @@ export class HeistGameMode extends ENGINE.GameMode {
     this.ui?.setPrompt(null);
     this.hintsShown.clear();
     this.hintT = 0;
+    this.upgrades.clear();
     if (this.thief) {
       this.thief.visible = true;
       this.thief.setCinematicTarget(null);
@@ -302,8 +310,16 @@ export class HeistGameMode extends ENGINE.GameMode {
   private carryFactor(): number {
     const id = this.thief?.carried;
     if (!id) return 1;
-    return this.bones.get(id)?.spec.speedFactor ?? 1;
+    const spec = this.bones.get(id)?.spec;
+    if (!spec) return 1;
+    let f = spec.speedFactor;
+    if (this.upgrades.has('trolley') && spec.heavy) f += UPGRADES.trolleyBonus;
+    if (this.lockdown) f = Math.max(f, UPGRADES.adrenalineFactor);
+    return Math.min(1, f);
   }
+
+  // Upgrades unlocked by banking bones (Scout, Grab, Escape, Bank, Upgrade, Repeat).
+  private upgrades = new Set<'sneakers' | 'trolley'>();
 
   private haulValue(): number {
     let v = 0;
@@ -424,6 +440,7 @@ export class HeistGameMode extends ENGINE.GameMode {
     AUDIO.grab();
     this.thief.addShake(0.2);
     if (b.spec.id === 'skull') {
+      this.chickensLeft += 1;
       this.startLockdown();
     } else {
       this.ui?.toast(`${b.spec.name}!`, b.spec.placard, false, 1.8);
@@ -439,8 +456,14 @@ export class HeistGameMode extends ENGINE.GameMode {
       this.ui?.toast('No plinth here.', 'Find a glowing empty plinth to pose on.', false, 1.2);
       return;
     }
-    if (this.guards.some((g) => g.state === GuardState.Chase)) {
-      this.ui?.toast('Too late!', 'They already saw you. Lose them first.', true, 1.2);
+    const carried = this.thief.carried ? this.bones.get(this.thief.carried) : null;
+    if (carried?.spec.heavy) {
+      this.ui?.toast('Too big to be art.', `Nobody believes a statue holding a ${carried.spec.name.toLowerCase()}.`, false, 1.4);
+      return;
+    }
+    const sense = { thief: this.thiefPos(), hidden: false, noiseRadius: 0, lockdown: this.lockdown };
+    if (this.guards.some((g) => g.sees(sense, this.grid))) {
+      this.ui?.toast('Not while they watch!', 'Break line of sight first, then pose.', true, 1.2);
       return;
     }
     const pl = PLINTHS[i];
@@ -502,7 +525,7 @@ export class HeistGameMode extends ENGINE.GameMode {
     if (this.museum) this.museum.skullDome.visible = false;
     AUDIO.setTension(2);
     this.ui?.setAlarm(true);
-    this.ui?.toast('LOCKDOWN!', 'The main door is closing. Find another way out!', true, 2.4);
+    this.ui?.toast('LOCKDOWN!', 'The main door is closing. Chickens still work. Run!', true, 2.4);
     this.thief?.addShake(0.8);
     for (const g of this.guards) g.startLockdownChase();
   }
@@ -523,8 +546,6 @@ export class HeistGameMode extends ENGINE.GameMode {
           this.shutterNode = shutterCollider();
           this.museum.root.add(this.shutterNode);
           this.grid.addSolid(SHUTTER);
-        } else {
-          this.lockdownT -= 0.3;
         }
       }
     }
@@ -599,6 +620,12 @@ export class HeistGameMode extends ENGINE.GameMode {
     if (id === 'skull') {
       this.roarT = 0;
       this.finish(true, 'Rex is complete. Time to leave.');
+    } else if (n === UPGRADES.sneakersAt && !this.upgrades.has('sneakers')) {
+      this.upgrades.add('sneakers');
+      this.ui?.toast('UPGRADE: Quiet Sneakers', 'Sprinting is now half as loud.', false, 2.4);
+    } else if (n === UPGRADES.trolleyAt && !this.upgrades.has('trolley')) {
+      this.upgrades.add('trolley');
+      this.ui?.toast('UPGRADE: Bone Trolley', 'Heavy bones no longer slow you down as much.', false, 2.4);
     } else if (n === BONES.length - 1) {
       this.ui?.toast('Only the skull left!', 'It is in the Hall of Giants. Taking it trips every alarm.', false, 2.6);
     } else {
@@ -616,6 +643,7 @@ export class HeistGameMode extends ENGINE.GameMode {
     this.ui?.setAlarm(false);
     this.ui?.setDanger(0);
     this.ui?.setPrompt(null);
+    if (this.museum) for (const l of this.museum.alarmLights) l.intensity = 0;
     if (escaped) {
       this.vanDriveT = 0;
       this.ui?.toast('GOT HIM!', 'Rex rides again.', false, 2.6);
@@ -696,7 +724,7 @@ export class HeistGameMode extends ENGINE.GameMode {
     const heavy = !!thief.carried && !!this.bones.get(thief.carried)?.spec.heavy;
     let noise = 0;
     if (speed > 0.5) {
-      if (thief.sprinting) noise = PLAYER.sprintNoiseRadius;
+      if (thief.sprinting) noise = PLAYER.sprintNoiseRadius * (this.upgrades.has('sneakers') ? UPGRADES.sneakersNoise : 1);
       else if (heavy) noise = PLAYER.carryNoiseRadius;
       this.stepT -= dt * speed;
       if (this.stepT <= 0) {
@@ -780,7 +808,7 @@ export class HeistGameMode extends ENGINE.GameMode {
     if (this.thief?.carried && this.thief.carried !== 'skull') this.hint('carry', 'Now get it out.', 'Back door, then the trailer. Heavy bones slow you and rattle.');
     if (this.nearestPlinth() >= 0 && !this.thief?.posing) this.hint('plinth', 'Empty plinth!', 'Press F to strike a pose. Guards walk right past art.');
     if (this.guards.some((g) => g.suspicion > 0.3 && g.state !== GuardState.Chase)) this.hint('sus', 'They noticed something...', 'Get out of the cone before the meter fills. Q throws a squeaky chicken.');
-    if (p.x > 10 && p.z < -6 + 0 && p.z > -11) this.hint('laser', 'Lasers on a timer.', 'Cross when the beams switch off. Watch the flicker.');
+    if (rectContains(LASER_FENCE, p.x, p.z, 5)) this.hint('laser', 'Lasers on a timer.', 'Cross when the beams switch off. Watch the flicker.');
   }
 
   private tickLasers(dt: number, p: Vec2): void {
@@ -798,8 +826,8 @@ export class HeistGameMode extends ENGINE.GameMode {
       this.alarmT = LASER.alarmTime;
       AUDIO.laserTrip();
       this.thief?.addShake(0.5);
-      this.ui?.toast('LASER TRIPPED!', 'Every guard nearby is coming to look.', true, 1.6);
-      for (const g of this.guards) g.hear(p, this.grid, 40);
+      this.ui?.toast('LASER TRIPPED!', 'The nearest guards are coming to look.', true, 1.6);
+      for (const g of this.guards) g.hear(p, this.grid, LASER.alarmRadius);
     }
   }
 
@@ -817,7 +845,7 @@ export class HeistGameMode extends ENGINE.GameMode {
           AUDIO.squeakFor(CHICKEN.squeakTime);
           const at = { x: c.to.x, z: c.to.z };
           let lured = 0;
-          for (const g of this.guards) if (g.hear(at, this.grid, GUARD.chickenHearRadius)) lured++;
+          for (const g of this.guards) if (g.hear(at, this.grid, GUARD.chickenHearRadius, this.lockdown)) lured++;
           if (lured > 0) this.ui?.toast('SQUEAK!', lured === 1 ? 'A guard goes to check it out.' : `${lured} guards go to check it out.`, false, 1.2);
         }
       } else {
