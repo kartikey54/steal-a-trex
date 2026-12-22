@@ -259,6 +259,9 @@ export function buildGuard(tint: number): GuardRig {
   const legR = legGeo(0.17);
   body.add(boxMesh(0.72, 0.8, 0.44, navy, 0, 1.25, 0));          // torso
   body.add(boxMesh(0.74, 0.1, 0.46, black, 0, 0.9, 0));          // belt
+  const hivis = mat(0xd9ff4a, { emissive: 0x5a6a10, rough: 0.4 });
+  body.add(boxMesh(0.74, 0.08, 0.46, hivis, 0, 1.1, 0));          // reflective band
+  body.add(boxMesh(0.52, 0.06, 0.52, hivis, 0, 2.12, 0));         // cap band
   body.add(boxMesh(0.12, 0.12, 0.05, gold, -0.18, 1.45, -0.23)); // badge
   body.add(boxMesh(0.46, 0.46, 0.44, skin, 0, 1.9, 0));          // head
   body.add(boxMesh(0.5, 0.12, 0.5, navy, 0, 2.18, 0));           // cap

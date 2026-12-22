@@ -107,7 +107,7 @@ export const PALETTE = {
   gold: 0xffc94a,
   terracotta: 0xc4623a,
   jade: 0x2fb39a,
-  guardNavy: 0x1d2b5c,
+  guardNavy: 0x2f4aa0,
   wall: 0xe9e1d0,
   wallCap: 0xfff7e6,
 } as const;

@@ -271,7 +271,7 @@ export class HeistGameMode extends ENGINE.GameMode {
       const bone = buildBone(spec.id);
       bone.name = 'BoneModel';
       bone.position.y = 0.75;
-      bone.scale.setScalar(spec.id === 'arms' ? 1.6 : 0.85);
+      bone.scale.setScalar(spec.id === 'arms' ? 2.0 : 1.05);
       pedestal.add(bone);
       pedestal.position.set(spec.pos.x, spec.id === 'skull' ? 0.55 : 0, spec.pos.z);
       holder.add(pedestal);
@@ -778,7 +778,7 @@ export class HeistGameMode extends ENGINE.GameMode {
     if (this.elapsed > 3.2) this.hint('cones', 'Stay out of the light.', 'Guards see inside their flashlight cones. Walls block their view.');
     if (this.elapsed > 9) this.hint('map', 'Gold dots = bones.', 'The map (top right) shows every bone, guard and torch.');
     if (this.thief?.carried && this.thief.carried !== 'skull') this.hint('carry', 'Now get it out.', 'Back door, then the trailer. Heavy bones slow you and rattle.');
-    if (this.nearestPlinth() >= 0) this.hint('plinth', 'Empty plinth!', 'Press F to strike a pose. Guards walk right past art.');
+    if (this.nearestPlinth() >= 0 && !this.thief?.posing) this.hint('plinth', 'Empty plinth!', 'Press F to strike a pose. Guards walk right past art.');
     if (this.guards.some((g) => g.suspicion > 0.3 && g.state !== GuardState.Chase)) this.hint('sus', 'They noticed something...', 'Get out of the cone before the meter fills. Q throws a squeaky chicken.');
     if (p.x > 10 && p.z < -6 + 0 && p.z > -11) this.hint('laser', 'Lasers on a timer.', 'Cross when the beams switch off. Watch the flicker.');
   }

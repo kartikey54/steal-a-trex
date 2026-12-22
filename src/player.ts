@@ -18,7 +18,7 @@ export class ThiefPawn extends ENGINE.DefaultCharacterPawn {
   public controlEnabled = false;
   public facing = new THREE.Vector3(0, 0, -1);
   private carryNode: THREE.Group | null = null;
-  private poseSign: THREE.Mesh | null = null;
+  private poseSign: THREE.Sprite | null = null;
   private cam: THREE.PerspectiveCamera | null = null;
   private camOffset = new THREE.Vector3(0, CAMERA.height, CAMERA.back);
   private shake = 0;
@@ -117,12 +117,14 @@ export class ThiefPawn extends ENGINE.DefaultCharacterPawn {
   public setPose(on: boolean): void {
     this.posing = on;
     if (on && !this.poseSign) {
-      const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.55), new THREE.MeshBasicMaterial({
+      const sign = new THREE.Sprite(new THREE.SpriteMaterial({
         map: signTexture(['"Untitled (Burglar)"', 'Mixed media, tonight'], { w: 512, h: 176, border: '#8a6a2a' }),
-        transparent: true,
+        depthTest: false,
       }));
-      sign.position.set(0, 0.5, 1.0);
-      sign.rotation.x = -0.9;
+      sign.name = 'PosePlacard';
+      sign.scale.set(2.2, 0.76, 1);
+      sign.position.set(0, -0.2, 1.3);
+      sign.renderOrder = 25;
       this.add(sign);
       this.poseSign = sign;
     }
