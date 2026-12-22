@@ -21,10 +21,12 @@ Made with The Sandbox Studio for the "Steal a..." game jam.
 | Q | throw a squeaky rubber chicken |
 | Esc or P | pause |
 
-1. Find the bones. Golden beams and the map show where they are.
+On a phone or tablet: drag anywhere on the left half to move, and use the GRAB, POSE, CHICKEN and RUN buttons on the right.
+
+1. Follow the gold arrow at your feet. It always points to the nearest bone, and turns green when it is time to head for the trailer.
 2. Stay out of the flashlight cones. Walls block a guard's view.
 3. Carry each bone out the back door to the trailer. Heavy ones slow you down and rattle.
-4. Each bone you bank gives you another rubber chicken.
+4. Each bone you bank gives you another rubber chicken, and the camera stops to show Rex growing on the trailer. The guards walk a little faster each time.
 5. When six bones are on the trailer, steal the skull. The main door shuts. Find another way out.
 
 You have three lives and until 6 AM.
