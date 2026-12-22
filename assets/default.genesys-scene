@@ -1,207 +1,238 @@
 {
- "$objects": [
-  {
-   "$bc": "THREE.DirectionalLight",
-   "$id": 1,
-   "$value": {
-    "_": [
-     {
-      "$bc": "c",
-      "_": [
-       0.55,
-       0.62,
-       1.0
-      ]
-     },
-     1.6
-    ]
-   }
-  },
-  {
-   "$bc": "THREE.BoxGeometry",
-   "$id": 2,
-   "$value": {
-    "_": [
-     500,
-     0.1,
-     500
-    ]
-   }
-  },
-  {
-   "$bc": "THREE.MeshStandardMaterial",
-   "$id": 3,
-   "$value": {
-    "color": {
-     "$bc": "c",
-     "_": [
-      0.08,
-      0.12,
-      0.09
-     ]
-    },
-    "map": {
-     "$bc": "$global",
-     "name": "DefaultTexture"
-    },
-    "name": "GroundMaterial",
-    "roughness": 0.95,
-    "uuid": "8aed4ec2790ca7f8"
-   }
-  }
- ],
- "$root": {
-  "$bc": "ENGINE.World",
-  "children": [
-   {
-    "$bc": "ENGINE.DirectionalLightNode",
-    "$initOptions": {
-     "castShadow": true,
-     "color": {
-      "$bc": "c",
-      "_": [
-       0.55,
-       0.62,
-       1.0
-      ]
-     },
-     "drivesSky": false,
-     "intensity": 1.6,
-     "isRoot": true,
-     "shadowBias": -0.001,
-     "shadowCameraBottom": -200,
-     "shadowCameraLeft": -200,
-     "shadowCameraRight": 200,
-     "shadowCameraTop": 200,
-     "shadowFar": 250,
-     "shadowMapSize": 2048,
-     "shadowNear": 0.1,
-     "shadowNormalBias": 0,
-     "shadowRadius": 3,
-     "useCsmShadows": false
-    },
-    "castShadow": true,
-    "children": [
-     {
-      "$ref": 1
-     }
-    ],
-    "drivesSky": false,
-    "light": {
-     "$ref": 1
-    },
-    "name": "Directional Light",
-    "nodeId": 9630,
-    "position": {
-     "$bc": "v3",
-     "_": [
-      -12,
-      40,
-      22
-     ]
-    },
-    "rotation": {
-     "$bc": "e",
-     "_": [
-      1.1,
-      0.4,
-      0
-     ]
-    },
-    "shadowBias": -0.001,
-    "shadowCameraBottom": -200,
-    "shadowCameraLeft": -200,
-    "shadowCameraRight": 200,
-    "shadowCameraTop": 200,
-    "shadowFar": 250,
-    "userData": {
-     "objectFlags": 2
-    },
-    "uuid": "aed4ec2790ca7f87"
-   },
-   {
-    "$bc": "ENGINE.PlayerStart",
-    "$initOptions": {},
-    "name": "Player Start",
-    "nodeId": 52682,
-    "position": {
-     "$bc": "v3",
-     "_": [
-      0,
-      0.9,
-      15
-     ]
-    },
-    "snapToGround": true,
-    "uuid": "ed4ec2790ca7f877"
-   },
-   {
-    "$bc": "ENGINE.MeshNode",
-    "$initOptions": {
-     "geometry": {
-      "$ref": 2
-     },
-     "isRoot": true,
-     "material": {
-      "$ref": 3
-     },
-     "physicsOptions": {
-      "collisionProfile": "BlockAll",
-      "enabled": true,
-      "motionType": "static"
-     },
-     "receiveShadow": true,
-     "uvScaleTilesPerUnit": 0.2
-    },
-    "children": {
-     "$length": 1
-    },
-    "geometry": {
-     "$ref": 2
-    },
-    "material": {
-     "$ref": 3
-    },
-    "name": "Ground",
-    "nodeId": 51052,
-    "position": {
-     "$bc": "v3",
-     "_": [
-      0,
-      -0.05,
-      0
-     ]
-    },
-    "receiveShadow": true,
-    "userData": {
-     "objectFlags": 2
-    },
-    "uuid": "d4ec2790ca7f877a",
-    "uvScaleTilesPerUnit": 0.2
-   },
-   {
-    "$bc": "ENGINE.PlayerSpawner",
-    "$initOptions": {},
-    "name": "Player Spawner",
-    "nodeId": 60184,
-    "uuid": "c2790ca7f877ad39"
-   }
-  ],
-  "editorData": {},
-  "gameModeClass": null,
-  "postProcessConfiguration": {
-   "effects": [
+  "$objects": [
     {
-     "enabled": true,
-     "exposure": 0.5,
-     "mode": 4,
-     "type": "toneMapping"
+      "$bc": "THREE.DirectionalLight",
+      "$id": 1,
+      "$value": {
+        "_": [
+          {
+            "$bc": "c",
+            "_": [
+              0.55,
+              0.62,
+              1
+            ]
+          },
+          1.6
+        ]
+      }
+    },
+    {
+      "$bc": "THREE.BoxGeometry",
+      "$id": 2,
+      "$value": {
+        "_": [
+          500,
+          0.1,
+          500
+        ]
+      }
+    },
+    {
+      "$bc": "THREE.MeshStandardMaterial",
+      "$id": 3,
+      "$value": {
+        "color": {
+          "$bc": "c",
+          "_": [
+            0.08,
+            0.12,
+            0.09
+          ]
+        },
+        "map": {
+          "$bc": "$global",
+          "name": "DefaultTexture"
+        },
+        "name": "GroundMaterial",
+        "roughness": 0.95,
+        "uuid": "8aed4ec2790ca7f8"
+      }
     }
-   ]
+  ],
+  "$root": {
+    "$bc": "ENGINE.World",
+    "children": [
+      {
+        "$bc": "ENGINE.DirectionalLightNode",
+        "$initOptions": {
+          "castShadow": true,
+          "color": {
+            "$bc": "c",
+            "_": [
+              0.55,
+              0.62,
+              1
+            ]
+          },
+          "drivesSky": false,
+          "intensity": 1.6,
+          "isRoot": true,
+          "shadowBias": -0.001,
+          "shadowCameraBottom": -200,
+          "shadowCameraLeft": -200,
+          "shadowCameraRight": 200,
+          "shadowCameraTop": 200,
+          "shadowFar": 250,
+          "shadowMapSize": 2048,
+          "shadowNear": 0.1,
+          "shadowNormalBias": 0,
+          "shadowRadius": 3,
+          "useCsmShadows": false
+        },
+        "castShadow": true,
+        "children": [
+          {
+            "$ref": 1
+          }
+        ],
+        "light": {
+          "$ref": 1
+        },
+        "name": "Directional Light",
+        "nodeId": 9630,
+        "position": {
+          "$bc": "v3",
+          "_": [
+            -12,
+            40,
+            22
+          ]
+        },
+        "rotation": {
+          "$bc": "e",
+          "_": [
+            1.1,
+            0.4,
+            0
+          ]
+        },
+        "shadowBias": -0.001,
+        "shadowCameraBottom": -200,
+        "shadowCameraLeft": -200,
+        "shadowCameraRight": 200,
+        "shadowCameraTop": 200,
+        "shadowFar": 250,
+        "userData": {
+          "objectFlags": 6
+        },
+        "uuid": "aed4ec2790ca7f87"
+      },
+      {
+        "$bc": "ENGINE.PlayerStart",
+        "$initOptions": {},
+        "children": {
+          "$length": 2
+        },
+        "name": "Player Start",
+        "nodeId": 52682,
+        "position": {
+          "$bc": "v3",
+          "_": [
+            0,
+            0.9,
+            15
+          ]
+        },
+        "snapToGround": true,
+        "userData": {
+          "objectFlags": 6
+        },
+        "uuid": "ed4ec2790ca7f877"
+      },
+      {
+        "$bc": "ENGINE.MeshNode",
+        "$initOptions": {
+          "geometry": {
+            "$ref": 2
+          },
+          "isRoot": true,
+          "material": {
+            "$ref": 3
+          },
+          "physicsOptions": {
+            "collisionProfile": "BlockAll",
+            "enabled": true,
+            "motionType": "static"
+          },
+          "receiveShadow": true,
+          "uvScaleTilesPerUnit": 0.2
+        },
+        "children": {
+          "$length": 1
+        },
+        "geometry": {
+          "$ref": 2
+        },
+        "material": {
+          "$ref": 3
+        },
+        "name": "Ground",
+        "nodeId": 51052,
+        "position": {
+          "$bc": "v3",
+          "_": [
+            0,
+            -0.05,
+            0
+          ]
+        },
+        "receiveShadow": true,
+        "userData": {
+          "objectFlags": 6
+        },
+        "uuid": "d4ec2790ca7f877a",
+        "uvScaleTilesPerUnit": 0.2
+      },
+      {
+        "$bc": "ENGINE.PlayerSpawner",
+        "$initOptions": {},
+        "name": "Player Spawner",
+        "nodeId": 60184,
+        "userData": {
+          "objectFlags": 6
+        },
+        "uuid": "c2790ca7f877ad39"
+      }
+    ],
+    "editorData": {
+      "sceneTree": {
+        "children": [
+          {
+            "id": "aed4ec2790ca7f87",
+            "nodeType": "actor"
+          },
+          {
+            "id": "ed4ec2790ca7f877",
+            "nodeType": "actor"
+          },
+          {
+            "id": "d4ec2790ca7f877a",
+            "nodeType": "actor"
+          },
+          {
+            "id": "c2790ca7f877ad39",
+            "nodeType": "actor"
+          }
+        ],
+        "id": "ec2790ca7f877ad3",
+        "nodeType": "scene"
+      }
+    },
+    "gameModeClass": null,
+    "postProcessConfiguration": {
+      "effects": [
+        {
+          "enabled": true,
+          "exposure": 0.5,
+          "mode": 4,
+          "type": "toneMapping"
+        }
+      ]
+    },
+    "resources": null,
+    "settings": {},
+    "uuid": "ec2790ca7f877ad3"
   },
-  "resources": null,
-  "settings": {},
-  "uuid": "ec2790ca7f877ad3"
- },
- "$version": 3
+  "$version": 3
 }
