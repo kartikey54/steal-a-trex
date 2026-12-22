@@ -6,6 +6,10 @@ You sneak into the Natural History Museum and steal a dinosaur, one bone at a ti
 
 Made with The Sandbox Studio for the "Steal a..." game jam.
 
+**Play it:** https://studio.sandbox.game/play/4f80a96b-42d2-41d1-8841-51dbbdbec574
+
+![Title screen](docs/title.jpg)
+
 ## How to play
 
 | Key | Does |
